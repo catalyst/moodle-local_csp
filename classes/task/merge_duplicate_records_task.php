@@ -40,27 +40,32 @@ class merge_duplicate_records_task extends adhoc_task {
      */
     public function execute() {
         global $DB;
-        // Get sets of records to deduplicate.
-        $duplicaterecords = $DB->get_recordset_sql($this->get_duplicate_list_sql());
 
-        // Create sets of duplicate records from the total list.
-        // We expect the dataset to be very large, so use iterators to conserve memory.
-        $duplicatesets = [];
-        if (!$duplicaterecords->valid()) {
-            return;
-        }
-        foreach ($duplicaterecords as $record) {
-            $duplicatesets[$record->sha1hash][] = $record;
-        }
-        $duplicaterecords->close();
+        $hashes = $DB->get_fieldset_sql($this->get_duplicate_hash_sql());
 
-        // Deduplicate the records.
-        $duplicatesets = new \ArrayIterator($duplicatesets);
-        $duplicatesets->rewind();
-        do {
-            helper::merge_duplicate_records($duplicatesets->current());
-            $duplicatesets->next();
-        } while ($duplicatesets->valid());
+        foreach ($hashes as $hash) {
+            $set = $DB->get_records('local_csp', ['sha1hash' => $hash], 'id ASC');
+
+            // Skip it if the set is no longer a duplicate.
+            if (count($set) < 2) {
+                continue;
+            }
+
+            helper::merge_duplicate_records(array_values($set));
+        }
+    }
+
+    /**
+     * SQL returning one row per sha1hash that has duplicates.
+     *
+     * @return string
+     */
+    public function get_duplicate_hash_sql(): string {
+        return "SELECT sha1hash
+                  FROM {local_csp}
+              GROUP BY sha1hash
+                HAVING COUNT(1) > 1
+              ORDER BY sha1hash";
     }
 
     /**
@@ -77,6 +82,7 @@ class merge_duplicate_records_task extends adhoc_task {
                           FROM {local_csp}
                       GROUP BY sha1hash
                         HAVING count(*) > 1
-                    )";
+                    )
+                 ORDER BY sha1hash, id";
     }
 }
