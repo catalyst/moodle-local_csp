@@ -16,6 +16,8 @@
 
 namespace local_csp;
 
+use PHPUnit\Framework\Attributes\CoversClass;
+
 defined('MOODLE_INTERNAL') || die;
 
 global $CFG;
@@ -28,8 +30,8 @@ require_once("$CFG->dirroot/local/csp/tests/plugin_testcase.php");
  * @author     Andrew Madden <andrewmadden@catalyst-au.net>
  * @copyright  2022 Catalyst IT
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers \local_csp\helper
  */
+#[CoversClass(helper::class)]
 final class helper_test extends plugin_testcase {
     /**
      * Test merge fails if no records provided.
